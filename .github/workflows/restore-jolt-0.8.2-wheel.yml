@@ -1,0 +1,37 @@
+name: Restore JOLT 0.8.2 update wheel
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/restore-jolt-0.8.2-wheel.yml]
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify the packaged wheel and attach it to the release
+        run: |
+          set -euo pipefail
+          deb=jolt-touchscreen_0.8.2_amd64.deb
+          wheel=jukebox_touchscreen_desktop-0.8.2-py3-none-any.whl
+          gh release download v0.8.2 -R "$GITHUB_REPOSITORY" -p "$deb"
+          test "$(dpkg-deb -f "$deb" Package)" = jolt-touchscreen
+          test "$(dpkg-deb -f "$deb" Version)" = 0.8.2
+          dpkg-deb -x "$deb" unpacked
+          cp "unpacked/usr/share/jolt/$wheel" .
+          python3 - "$wheel" <<'PY'
+          import sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1]) as archive:
+              assert archive.testzip() is None
+              assert b"Version: 0.8.2" in archive.read("jukebox_touchscreen_desktop-0.8.2.dist-info/METADATA").splitlines()
+              qml = archive.read("jukebox/Main.qml")
+              assert all(marker in qml for marker in (b"albumDiscChoices", b"albumDiscChoice", b"discIndex"))
+          PY
+          hash=$(sha256sum "$wheel" | cut -d' ' -f1)
+          gh release upload v0.8.2 "$wheel" -R "$GITHUB_REPOSITORY"
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" \
+            | jq -e --arg name "$wheel" --arg digest "sha256:$hash" \
+              'select(.tag_name == "v0.8.2") | .assets[] | select(.name == $name and .digest == $digest and .size > 0)'
