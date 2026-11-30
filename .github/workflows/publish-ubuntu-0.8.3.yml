@@ -1,0 +1,24 @@
+name: Publish Ubuntu JOLT 0.8.3
+on:
+  push:
+    branches: [publish/ubuntu-0.8.3]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c <<'CHECKSUMS'
+          ee08f2f03cb2ab18ea5a1cd0aeb8752d6425805786198e16a74ee3570b135835  jukebox_touchscreen_desktop-0.8.3-py3-none-any.whl
+          64179db6bfce6d69785f9783bdb2afc2702baaba3fade2fb9a40c6bd8c09f305  jolt-touchscreen_0.8.3_amd64.deb
+          CHECKSUMS
+          gh release create v0.8.3 *.whl *.deb --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'JOLT 0.8.3' --notes 'Ubuntu JOLT Admin adds a sticky Now Playing bar, Queue and Settings tabs, visualizer mode selection, five- and ten-cover album browsing, and saved local or Ubuntu-mounted library paths.' --latest
