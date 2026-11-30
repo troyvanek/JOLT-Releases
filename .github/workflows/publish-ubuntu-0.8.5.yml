@@ -1,0 +1,22 @@
+name: Publish Ubuntu JOLT 0.8.5
+on:
+  push:
+    branches: [publish/ubuntu-0.8.5]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c <<'CHECKSUMS'
+          dc084f68473a209da24e5cafe71487b89db66d4a44aa1c77fa8606c81a79efaf  jolt-touchscreen_0.8.5_amd64.deb
+          728c8e93ee4c54108656c1e985247f69d5c8319e57ea306738cf6925ded05687  jukebox_touchscreen_desktop-0.8.5-py3-none-any.whl
+          CHECKSUMS
+          gh release create v0.8.5 *.whl *.deb --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "JOLT 0.8.5" --notes "Adds saved Random Queue switches per music path. Manual playback remains available." --latest
