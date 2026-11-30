@@ -1,0 +1,24 @@
+name: Publish Ubuntu JOLT 0.8.4
+on:
+  push:
+    branches: [publish/ubuntu-0.8.4]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c <<'CHECKSUMS'
+          90402713f7c7b678da83969817c8cbd2558216346cdc6bccc9f9bc094885e636  jukebox_touchscreen_desktop-0.8.4-py3-none-any.whl
+          08172f10ab578a0a0f464d89249b73a71c5d558227ea16bd8d8bc267099f5f3c  jolt-touchscreen_0.8.4_amd64.deb
+          CHECKSUMS
+          gh release create v0.8.4 *.whl *.deb --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'JOLT 0.8.4' --notes 'Fixes album cover loading in the JOLT Admin grid and adds Remove to saved music paths. Removing a path keeps music files on disk.' --latest
